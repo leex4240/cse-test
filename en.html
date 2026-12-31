@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Core Self-Evaluations (CSE) Scale</title>
+<style>
+:root{--bg:#f5f7fb;--card:#fff;--text:#18202a;--muted:#5d687b;--accent:#3157d5;--line:#e4e8f0}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:var(--text)}
+.wrap{max-width:760px;margin:auto;padding:24px 16px 60px}.card{background:var(--card);border-radius:18px;padding:24px;box-shadow:0 5px 22px rgba(30,45,70,.08)}
+h1{font-size:25px;margin:0 0 8px}.lead{color:var(--muted);line-height:1.6;margin-bottom:20px}.scale{font-size:14px;background:#f7f8fc;border-radius:10px;padding:12px;line-height:1.7}.scale strong{display:block;margin-bottom:4px}
+.q{border:0;margin:0;padding:20px 0;border-bottom:1px solid var(--line)}.q:last-of-type{border-bottom:0}.qtext{font-weight:650;line-height:1.5;margin-bottom:12px;padding:0;float:left;width:100%}
+.opts{clear:both;display:grid;grid-template-columns:repeat(5,1fr);gap:6px}label{border:1px solid var(--line);border-radius:9px;padding:10px 3px;text-align:center;font-size:14px;cursor:pointer}label:has(input:checked){background:#e9edfa;border-color:var(--accent)}input{display:block;margin:0 auto 5px;accent-color:var(--accent)}
+button{width:100%;margin-top:22px;padding:15px;border:0;border-radius:12px;background:var(--accent);color:white;font-size:17px;font-weight:700;cursor:pointer}#error{color:#b42318;margin-top:12px;font-weight:600}
+#result{text-align:center}.score{font-size:48px;font-weight:800;color:var(--accent);margin:14px 0 8px}.note{color:var(--muted);line-height:1.7;text-align:left;background:#f7f8fc;padding:15px;border-radius:12px}.small{font-size:13px;color:var(--muted);line-height:1.55;margin-top:18px}.secondary{background:#e9edfa;color:#2444a5}
+@media(max-width:520px){.card{padding:19px 15px}.opts{gap:4px}label{font-size:14px;padding:8px 1px}h1{font-size:22px}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<section class="card" id="survey">
+<h1>Core Self-Evaluations (CSE) Scale</h1>
+<p class="lead">Below are several statements with which you may agree or disagree. Using the response scale below, indicate your level of agreement or disagreement with each statement.</p>
+<div class="scale"><strong>Rating Scale</strong>1 = Strongly disagree<br>2 = Disagree<br>3 = Neutral<br>4 = Agree<br>5 = Strongly agree</div>
+<form id="form" novalidate>
+<div id="questions"></div>
+<button type="submit">View My Results</button>
+<div id="error" role="alert" aria-live="polite"></div>
+</form>
+<p class="small">Your responses are scored on this device and are not sent to or stored on a server.</p>
+</section>
+<section class="card" id="result" hidden>
+<h1>My CSE Score</h1>
+<div class="score"><span id="score">0.00</span> / 5.00</div>
+<p>Total score: <strong id="total">0</strong> / 60</p>
+<p class="note">Higher scores reflect a tendency to evaluate yourself positively, see yourself as competent and worthwhile, and believe you can influence your life and work.<br><br>There are no official diagnostic cutoffs for high, moderate, or low scores. Use your score as a starting point for self-reflection, not as a diagnosis.<br><br>Items 2, 4, 6, 8, 10, and 12 are reverse-scored (1 ↔ 5, 2 ↔ 4, 3 remains 3). The mean is the sum of the 12 scored responses divided by 12.</p>
+<button class="secondary" id="restart">Retake the Survey</button>
+<p class="small">Core Self-Evaluations Scale (CSES): Judge, Erez, Bono, &amp; Thoresen (2003). 12 items; 5-point scale.</p>
+</section>
+</main>
+<script>
+const qs=[
+"I am confident I get the success I deserve",
+"Sometimes I feel depressed",
+"When I try, I generally succeed",
+"Sometimes when I fail, I feel worthless",
+"I complete tasks successfully",
+"Sometimes I do not feel in control of my work",
+"Overall I am satisfied with myself",
+"I am filled with doubts about my competence",
+"I determine what will happen in my life",
+"I do not feel in control of my success in my career",
+"I am capable of coping with most of my problems",
+"There are times when things look pretty bleak and hopeless to me"
+];
+const reverse=new Set([1,3,5,7,9,11]);
+const ratings=["Strongly disagree","Disagree","Neutral","Agree","Strongly agree"];
+const questions=document.getElementById("questions");
+qs.forEach((q,i)=>{
+ const d=document.createElement("fieldset");d.className="q";
+ d.innerHTML='<legend class="qtext">'+(i+1)+'. '+q+'</legend><div class="opts">'+ratings.map((r,n)=>'<label><input type="radio" name="q'+i+'" value="'+(n+1)+'" aria-label="'+(n+1)+' — '+r+'">'+(n+1)+'</label>').join("")+'</div>';
+ questions.appendChild(d);
+});
+function scoreResponses(vals){return vals.reduce((s,v,i)=>s+(reverse.has(i)?6-v:v),0);}
+const form=document.getElementById("form");
+form.addEventListener("submit",e=>{
+ e.preventDefault();
+ const vals=[];
+ for(let i=0;i<qs.length;i++){
+  const x=form.querySelector('input[name="q'+i+'"]:checked');
+  if(!x){document.getElementById("error").textContent="Please answer item "+(i+1)+".";const item=questions.children[i];item.scrollIntoView({behavior:"smooth",block:"center"});item.querySelector("input").focus({preventScroll:true});return;}
+  vals.push(Number(x.value));
+ }
+ const total=scoreResponses(vals);
+ document.getElementById("score").textContent=(total/12).toFixed(2);
+ document.getElementById("total").textContent=total;
+ document.getElementById("survey").hidden=true;
+ document.getElementById("result").hidden=false;
+ window.scrollTo({top:0,behavior:"smooth"});
+});
+document.getElementById("restart").addEventListener("click",()=>{
+ form.reset();document.getElementById("error").textContent="";
+ document.getElementById("result").hidden=true;
+ document.getElementById("survey").hidden=false;
+ window.scrollTo({top:0,behavior:"smooth"});
+});
+</script>
+</body>
+</html>
